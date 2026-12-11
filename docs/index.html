@@ -66,7 +66,7 @@
       grid-template-columns:repeat(24,minmax(0,1fr));
       gap:7px;
       margin-bottom:14px;
-      grid-auto-rows:48px
+      grid-auto-rows:40px
     }
     .chart-legend button{
       display:flex;
@@ -76,8 +76,8 @@
       background:#f5f8fb;
       border:1px solid #d9e2eb;
       border-radius:8px;
-      height:48px;
-      padding:5px 8px;
+      height:40px;
+      padding:4px 8px;
       min-width:0;
       color:#17324d;
       font:inherit;
@@ -106,10 +106,15 @@
       border-radius:2px
     }
     .legend-swatch.capacity{
-      height:0;
+      width:26px;
+      height:4px;
       border:0;
-      border-top:3px dashed #e07a19;
-      border-radius:0
+      border-radius:0;
+      background:repeating-linear-gradient(
+        to right,
+        #e07a19 0 6px,
+        transparent 6px 10px
+      )
     }
     .legend-swatch.snow{
       border-color:#8fbd68;
