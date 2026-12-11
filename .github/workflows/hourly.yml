@@ -63,3 +63,17 @@ jobs:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Collect current PVL values
+        run: python collector.py
+
+      - name: Collect current CHMI snow-water values
+        run: python chmi_collector.py
+
+      - name: Save measurement history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data.csv docs/snow_data.csv
+          git diff --cached --quiet || git commit -m "Record Vltava and CHMI water data"
+          git push
