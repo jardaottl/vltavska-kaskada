@@ -576,7 +576,11 @@
                 ticks: {
                   maxTicksLimit: 8,
                   maxRotation: 0,
-                  minRotation: 0
+                  minRotation: 0,
+                  callback: function(value) {
+                    const label = this.getLabelForValue(value);
+                    return label.substring(0, label.lastIndexOf(' '));
+                  }
                 }
               },
               y: {
