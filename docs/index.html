@@ -577,9 +577,18 @@
                   maxTicksLimit: 8,
                   maxRotation: 0,
                   minRotation: 0,
-                  callback: function(value) {
+                  callback: function(value, index) {
                     const label = this.getLabelForValue(value);
-                    return label.substring(0, label.lastIndexOf(' ')).replace(/\s+/g, '');
+                    const date = label
+                      .substring(0, label.lastIndexOf(' '))
+                      .replace(/\s+/g, '');
+
+                    // On narrow screens, leave more room between date labels.
+                    if (window.matchMedia('(max-width: 560px)').matches && index % 2 === 1) {
+                      return '';
+                    }
+
+                    return date;
                   }
                 }
               },
