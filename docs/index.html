@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Objem vody ve Vltavské kaskádě</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src=https://cdn.jsdelivr.net/npm/chart.js></script>
   <style>
     *{box-sizing:border-box}
     body{
@@ -63,9 +63,10 @@
 
     .chart-legend{
       display:grid;
-      grid-template-columns:repeat(6,minmax(0,1fr));
+      grid-template-columns:repeat(12,minmax(0,1fr));
       gap:7px;
-      margin-bottom:14px
+      margin-bottom:14px;
+      grid-auto-rows:48px
     }
     .chart-legend button{
       display:flex;
@@ -75,18 +76,28 @@
       background:#f5f8fb;
       border:1px solid #d9e2eb;
       border-radius:8px;
-      padding:8px 9px;
+      height:48px;
+      padding:5px 8px;
       min-width:0;
       color:#17324d;
       font:inherit;
+      line-height:1.1;
       cursor:pointer
     }
+    .chart-legend button span:last-child{min-width:0}
+    .chart-legend button.snow-source{
+      background:#edf6e8;
+      border-color:#c6dab8
+    }
+    .chart-legend button.snow-source:hover{background:#e2efd9}
     .chart-legend button:hover{background:#eaf1f7}
     .chart-legend button.is-hidden{
       opacity:.45;
       text-decoration:line-through
     }
-    .chart-legend button:last-child{grid-column:span 3}
+    .chart-legend button.reservoir-source{grid-column:span 2}
+    .chart-legend button.snow-source{grid-column:span 3}
+    .chart-legend button.capacity-source{grid-column:span 6}
     .legend-swatch{
       width:18px;
       height:12px;
@@ -121,8 +132,7 @@
 
     @media(max-width:800px){
       body{margin:20px auto}
-      .chart-legend{grid-template-columns:repeat(3,minmax(0,1fr))}
-      .chart-legend button:last-child{grid-column:span 3}
+      .chart-legend{grid-template-columns:repeat(6,minmax(0,1fr))}
       .balance-value{font-size:1.1rem}
     }
     @media(max-width:560px){
@@ -134,8 +144,12 @@
         padding:9px 4px
       }
       .balance-item:last-child{border-bottom:0}
-      .chart-legend{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-      .chart-legend button:last-child{grid-column:span 2}
+      .chart-legend{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+      .chart-legend button.reservoir-source{grid-column:span 2}
+      .chart-legend button.snow-source,
+      .chart-legend button.capacity-source{grid-column:span 4}
+      .chart-legend{grid-auto-rows:auto}
+      .chart-legend button{height:auto;min-height:44px}
       .chart-legend button{font-size:.85rem;padding:8px}
       .chart-wrap{height:340px}
       .card{padding:16px}
@@ -217,13 +231,13 @@
 
   <p class="status">
     Zdroj:
-    <a href="https://www.pvl.cz/portal/Nadrze/cz/pc/Objemy.aspx">
+    <a href=https://www.pvl.cz/portal/Nadrze/cz/pc/Objemy.aspx>
       Povodí Vltavy
     </a>.
     Údaje PVL jsou bez záruky.
     <a href="data.csv">Stáhnout CSV PVL</a>.
     Zdroj sněhových údajů:
-    <a href="https://info.chmi.cz/hydroprognoza/zasobyVodyVeSnehu/aktual.htm#tabulka_vltava">ČHMÚ</a>.
+    <a href=https://info.chmi.cz/hydroprognoza/zasobyVodyVeSnehu/aktual.htm#tabulka_vltava>ČHMÚ</a>.
     <a href="snow_data.csv">Stáhnout CSV ČHMÚ</a>.
   </p>
 
@@ -293,6 +307,10 @@
     ) {
       const button = document.createElement('button');
       button.type = 'button';
+      button.classList.add(
+        isCapacity ? 'capacity-source' :
+        swatchType === 'snow' ? 'snow-source' : 'reservoir-source'
+      );
       button.setAttribute('aria-pressed', 'true');
 
       const swatch = document.createElement('span');
