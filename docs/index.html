@@ -521,6 +521,8 @@
           fill: false
         });
 
+        const narrowScreenQuery = window.matchMedia('(max-width: 560px)');
+
         const chart = new Chart(document.getElementById('chart'), {
           type: 'line',
           data: {
@@ -574,21 +576,14 @@
             scales: {
               x: {
                 ticks: {
-                  maxTicksLimit: 8,
+                  maxTicksLimit: narrowScreenQuery.matches ? 4 : 8,
                   maxRotation: 0,
                   minRotation: 0,
-                  callback: function(value, index) {
+                  callback: function(value) {
                     const label = this.getLabelForValue(value);
-                    const date = label
+                    return label
                       .substring(0, label.lastIndexOf(' '))
                       .replace(/\s+/g, '');
-
-                    // On narrow screens, leave more room between date labels.
-                    if (window.matchMedia('(max-width: 560px)').matches && index % 2 === 1) {
-                      return '';
-                    }
-
-                    return date;
                   }
                 }
               },
@@ -612,6 +607,11 @@
               }
             }
           }
+        });
+
+        narrowScreenQuery.addEventListener('change', event => {
+          chart.options.scales.x.ticks.maxTicksLimit = event.matches ? 4 : 8;
+          chart.update();
         });
 
         const legend = document.getElementById('chartLegend');
