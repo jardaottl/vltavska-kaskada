@@ -100,9 +100,22 @@
       border-top:3px dashed #e07a19;
       border-radius:0
     }
+    .legend-swatch.snow{
+      border-color:#8fbd68;
+      background-color:#e4f2dc;
+      background-image:
+        radial-gradient(circle at 25% 25%,#6eaa45 1.8px,transparent 2px),
+        radial-gradient(circle at 75% 75%,#fff 1.8px,#8fbd68 2px 2.5px,transparent 2.8px);
+      background-size:12px 12px
+    }
     .chart-wrap{
       position:relative;
       height:360px
+    }
+    .chart-note{
+      color:#526579;
+      font-size:.9rem;
+      margin:10px 0 0
     }
     a{color:#087eaa}
 
@@ -194,6 +207,12 @@
         aria-label="Vývoj objemu vody v jednotlivých nádržích Vltavské kaskády">
       </canvas>
     </div>
+    <p class="chart-note">
+      Světle zelená plocha ukazuje objem vody uložený ve sněhu v povodí nad VD Slapy
+      (povodí VD Orlík + Slapy mezipovodí). Jde o teoretický potenciální přítok,
+      nikoli o vodu, která už je v nádržích. Mezi týdenními zprávami ČHMÚ se zobrazuje
+      poslední zveřejněná hodnota.
+    </p>
   </section>
 
   <p class="status">
@@ -202,7 +221,10 @@
       Povodí Vltavy
     </a>.
     Údaje PVL jsou bez záruky.
-    <a href="data.csv">Stáhnout CSV</a>.
+    <a href="data.csv">Stáhnout CSV PVL</a>.
+    Zdroj sněhových údajů:
+    <a href="https://info.chmi.cz/hydroprognoza/zasobyVodyVeSnehu/aktual.htm#tabulka_vltava">ČHMÚ</a>.
+    <a href="snow_data.csv">Stáhnout CSV ČHMÚ</a>.
   </p>
 
   <script>
@@ -266,7 +288,8 @@
       label,
       color,
       index,
-      isCapacity = false
+      isCapacity = false,
+      swatchType = 'solid'
     ) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -279,7 +302,11 @@
 
       if (!isCapacity) {
         swatch.style.borderColor = color;
-        swatch.style.backgroundColor = color;
+        if (swatchType === 'snow') {
+          swatch.classList.add('snow');
+        } else {
+          swatch.style.backgroundColor = color;
+        }
       }
 
       const text = document.createElement('span');
@@ -298,12 +325,16 @@
       legend.appendChild(button);
     }
 
-    fetch('data.csv?fresh=' + Date.now())
-      .then(response => {
+    Promise.all([
+      fetch('data.csv?fresh=' + Date.now()).then(response => {
         if (!response.ok) throw new Error('CSV není dostupné');
         return response.text();
-      })
-      .then(text => {
+      }),
+      fetch('snow_data.csv?fresh=' + Date.now())
+        .then(response => response.ok ? response.text() : '')
+        .catch(() => '')
+    ])
+      .then(([text, snowText]) => {
         const rows = text.trim().split(/\r?\n/).slice(1);
 
         const valid = rows
@@ -323,6 +354,35 @@
           throw new Error('Zatím nejsou uložena žádná měření.');
         }
 
+        const snowRecords = snowText.trim()
+          ? snowText.trim().split(/\r?\n/).slice(1)
+              .map(line => line.split(';'))
+              .filter(row =>
+                row.length >= 4 &&
+                /^\d{4}-\d{2}-\d{2}$/.test(row[0].trim()) &&
+                Number.isFinite(Number(row[3]))
+              )
+              .map(row => ({ date: row[0].trim(), volume: Number(row[3]) }))
+              .sort((a, b) => a.date.localeCompare(b.date))
+          : [];
+
+        // For each hourly PVL point, carry forward the latest CHMI report
+        // available on that local calendar date. Before the first report, keep
+        // the snow series empty rather than implying that the snow volume was zero.
+        let snowIndex = 0;
+        let currentSnow = null;
+        const snowByMeasurement = valid.map(row => {
+          const measurementDate = row[0].slice(0, 10);
+          while (
+            snowIndex < snowRecords.length &&
+            snowRecords[snowIndex].date <= measurementDate
+          ) {
+            currentSnow = snowRecords[snowIndex].volume;
+            snowIndex += 1;
+          }
+          return currentSnow;
+        });
+
         const last = valid[valid.length - 1];
         const current = Number(last[10]);
         const latestTime = new Date(last[0]).getTime();
@@ -340,10 +400,16 @@
         document.getElementById('remaining').textContent =
           formatVolume(remaining) + ' mil. m³';
 
+        const snowStatus = snowRecords.length
+          ? ' · ČHMÚ k ' + new Date(
+              snowRecords[snowRecords.length - 1].date + 'T12:00:00'
+            ).toLocaleDateString('cs-CZ')
+          : ' · ČHMÚ zatím bez údajů';
+
         document.getElementById('status').textContent =
           'Poslední měření: ' +
           new Date(last[0]).toLocaleString('cs-CZ') +
-          ' · ' + valid.length + ' záznamů';
+          ' · ' + valid.length + ' záznamů' + snowStatus;
 
         [1, 3, 7, 15, 31].forEach(period =>
           setBalance(period, current, valid, latestTime)
@@ -372,8 +438,53 @@
           pointHoverRadius: 5
         }));
 
+        const snowLabel = 'Zásoba vody ve sněhu';
+        const snowColor = '#8fbd68';
+        const snowPatternCanvas = document.createElement('canvas');
+        snowPatternCanvas.width = 14;
+        snowPatternCanvas.height = 14;
+        const snowPatternContext = snowPatternCanvas.getContext('2d');
+        snowPatternContext.fillStyle = '#e4f2dc';
+        snowPatternContext.fillRect(0, 0, 14, 14);
+        snowPatternContext.fillStyle = '#6eaa45';
+        snowPatternContext.beginPath();
+        snowPatternContext.arc(3.5, 3.5, 2.1, 0, Math.PI * 2);
+        snowPatternContext.fill();
+        snowPatternContext.beginPath();
+        snowPatternContext.arc(10.5, 10.5, 2.1, 0, Math.PI * 2);
+        snowPatternContext.fillStyle = '#fff';
+        snowPatternContext.fill();
+        snowPatternContext.strokeStyle = '#8fbd68';
+        snowPatternContext.lineWidth = .7;
+        snowPatternContext.stroke();
+        const snowFill = snowPatternContext.createPattern(
+          snowPatternCanvas,
+          'repeat'
+        );
         datasets.push({
-          label: 'Celková kapacita: 823,27 mil. m³',
+          label: snowLabel,
+          data: snowByMeasurement,
+          borderColor: snowColor,
+          backgroundColor: snowFill,
+          borderWidth: 1.5,
+          fill: 'stack',
+          stack: 'reservoirs',
+          tension: 0,
+          spanGaps: false,
+          pointRadius: 0,
+          pointHoverRadius: 5
+        });
+
+        const maximumCombined = Math.max(
+          capacity,
+          ...valid.map((row, index) =>
+            Number(row[10]) + (snowByMeasurement[index] || 0)
+          )
+        );
+        const axisMax = Math.max(850, Math.ceil(maximumCombined / 50) * 50);
+
+        datasets.push({
+          label: 'Kapacita nádrží: 823,27 mil. m³',
           data: valid.map(() => capacity),
           yAxisID: 'capacity',
           borderColor: '#e07a19',
@@ -403,7 +514,9 @@
               },
               tooltip: {
                 filter: item =>
-                  !item.dataset.label.startsWith('Celková kapacita'),
+                  !item.dataset.label.startsWith('Kapacita nádrží') &&
+                  item.raw !== null &&
+                  Number.isFinite(Number(item.raw)),
                 bodyFont: {
                   family: 'monospace',
                   size: 13
@@ -425,7 +538,7 @@
                       return sum + (Number.isFinite(value) ? value : 0);
                     }, 0);
 
-                    return 'Součet zobrazených nádrží: ' +
+                    return 'Součet zobrazených zdrojů: ' +
                       formatVolume(visibleSum) +
                       ' mil. m³';
                   }
@@ -442,7 +555,7 @@
               },
               y: {
                 min: 0,
-                max: 850,
+                max: axisMax,
                 stacked: true,
                 title: {
                   display: true,
@@ -451,7 +564,7 @@
               },
               capacity: {
                 min: 0,
-                max: 850,
+                max: axisMax,
                 display: false,
                 stacked: false,
                 grid: {
@@ -477,7 +590,17 @@
         createLegendButton(
           legend,
           chart,
-          'Celková kapacita: 823,27 mil. m³',
+          snowLabel,
+          snowColor,
+          reservoirs.length,
+          false,
+          'snow'
+        );
+
+        createLegendButton(
+          legend,
+          chart,
+          'Kapacita nádrží: 823,27 mil. m³',
           '#e07a19',
           datasets.length - 1,
           true
