@@ -426,16 +426,24 @@
         document.getElementById('remaining').textContent =
           formatVolume(remaining) + ' mil. m³';
 
+        const pvlMeasuredAt = new Date(last[0]);
+        const pvlDate = pvlMeasuredAt.toLocaleDateString('cs-CZ');
+        const pvlTime = pvlMeasuredAt.toLocaleTimeString('cs-CZ', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        });
+
         const snowStatus = snowRecords.length
-          ? ' · ČHMÚ k ' + new Date(
+          ? 'Poslední údaj o zásobě vody ve sněhu (ČHMÚ): ' +
+            new Date(
               snowRecords[snowRecords.length - 1].date + 'T12:00:00'
             ).toLocaleDateString('cs-CZ')
-          : ' · ČHMÚ zatím bez údajů';
+          : 'Údaj o zásobě vody ve sněhu (ČHMÚ) zatím není k dispozici';
 
         document.getElementById('status').textContent =
-          'Poslední měření: ' +
-          new Date(last[0]).toLocaleString('cs-CZ') +
-          ' · ' + valid.length + ' záznamů' + snowStatus;
+          'Poslední měření nádrží (Povodí Vltavy): ' +
+          pvlDate + ' v ' + pvlTime + ' · ' + snowStatus;
 
         [1, 3, 7, 15, 31].forEach(period =>
           setBalance(period, current, valid, latestTime)
