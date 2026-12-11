@@ -414,6 +414,43 @@
       );
     }
 
+    function getYAxisLimit(maxValue) {
+      const step = 50;
+      const roundedMax = Math.ceil(maxValue / step) * step;
+
+      // If the maximum lands exactly on a tick, leave one more step of room.
+      return Math.max(step, roundedMax > maxValue ? roundedMax : roundedMax + step);
+    }
+
+    function updateYAxisMax(chart) {
+      let maxValue = 0;
+
+      for (let pointIndex = 0; pointIndex < chart.data.labels.length; pointIndex++) {
+        let stackedTotal = 0;
+
+        chart.data.datasets.forEach((dataset, datasetIndex) => {
+          if (!chart.isDatasetVisible(datasetIndex)) return;
+
+          const value = dataset.data[pointIndex];
+          if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+            return;
+          }
+
+          if (dataset.yAxisID === 'capacity') {
+            maxValue = Math.max(maxValue, Number(value));
+          } else {
+            stackedTotal += Number(value);
+          }
+        });
+
+        maxValue = Math.max(maxValue, stackedTotal);
+      }
+
+      const axisMax = getYAxisLimit(maxValue);
+      chart.options.scales.y.max = axisMax;
+      chart.options.scales.capacity.max = axisMax;
+    }
+
     function createLegendButton(
       legend,
       chart,
@@ -455,6 +492,7 @@
         chart.setDatasetVisibility(index, !visible);
         button.classList.toggle('is-hidden', visible);
         button.setAttribute('aria-pressed', String(!visible));
+        updateYAxisMax(chart);
         chart.update();
       });
 
@@ -625,7 +663,7 @@
             Number(row[10]) + (snowByMeasurement[index] || 0)
           )
         );
-        const axisMax = Math.max(850, Math.ceil(maximumCombined / 50) * 50);
+        const axisMax = getYAxisLimit(maximumCombined);
 
         datasets.push({
           label: 'Kapacita nádrží: 823,27 mil. m³',
@@ -726,6 +764,8 @@
             }
           }
         });
+
+        updateYAxisMax(chart);
 
         narrowScreenQuery.addEventListener('change', event => {
           chart.options.scales.x.ticks.maxTicksLimit = event.matches ? 4 : 8;
