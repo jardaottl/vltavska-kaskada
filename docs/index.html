@@ -579,7 +579,7 @@
                   minRotation: 0,
                   callback: function(value) {
                     const label = this.getLabelForValue(value);
-                    return label.substring(0, label.lastIndexOf(' '));
+                    return label.substring(0, label.lastIndexOf(' ')).replace(/\s+/g, '');
                   }
                 }
               },
