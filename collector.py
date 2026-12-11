@@ -163,6 +163,37 @@ def fetch():
     return found, max(measured_times.values())
 
 
+def measurement_key(value: str):
+    """Normalize a CSV timestamp for comparison with the PVL timestamp."""
+    try:
+        timestamp = datetime.fromisoformat(value.strip())
+    except ValueError:
+        return None
+
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=TZ)
+
+    return timestamp.astimezone(TZ).replace(second=0, microsecond=0)
+
+
+def measurement_already_saved(measured_at: datetime) -> bool:
+    """Return True if this PVL measurement time already exists in the CSV."""
+    if not CSV.exists() or CSV.stat().st_size == 0:
+        return False
+
+    target = measured_at.astimezone(TZ).replace(second=0, microsecond=0)
+
+    with CSV.open("r", newline="", encoding="utf-8-sig") as file:
+        reader = csv.reader(file, delimiter=";")
+        next(reader, None)  # Skip the header.
+
+        for row in reader:
+            if row and measurement_key(row[0]) == target:
+                return True
+
+    return False
+
+
 def add_collection_time_header():
     """Add the new header without rewriting existing measurement rows."""
     if not CSV.exists() or CSV.stat().st_size == 0:
@@ -188,6 +219,14 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
 
     values, measured_at = fetch()
+
+    if measurement_already_saved(measured_at):
+        print(
+            f"PVL measurement {measured_at.isoformat(timespec='minutes')} "
+            "is already in docs/data.csv; skipping duplicate."
+        )
+        return
+
     collected_at = datetime.now(TZ).isoformat(timespec="seconds")
     new_file = add_collection_time_header()
     total = round(sum(values.values()), 3)
