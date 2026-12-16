@@ -73,8 +73,11 @@
       align-items:center;
       gap:8px;
       text-align:left;
-      background:#f5f8fb;
-      border:1px solid #d9e2eb;
+      position:relative;
+      background:linear-gradient(to bottom,#fff 0%,#eef3f7 100%);
+      border:1px solid #b7c4ce;
+      border-right-width:2px;
+      border-bottom-width:3px;
       border-radius:8px;
       height:40px;
       padding:4px 8px;
@@ -82,18 +85,53 @@
       color:#17324d;
       font:inherit;
       line-height:1.1;
-      cursor:pointer
+      cursor:pointer;
+      box-shadow:0 1px 2px #17324d1c;
+      transition:transform .12s ease, box-shadow .12s ease,
+        background .12s ease, border-color .12s ease
     }
     .chart-legend button span:last-child{min-width:0}
     .chart-legend button.snow-source{
-      background:#edf6e8;
-      border-color:#c6dab8
+      background:linear-gradient(to bottom,#f8fcf5 0%,#edf6e8 100%);
+      border-color:#c6dab8;
+      border-bottom-color:#afc29f
     }
-    .chart-legend button.snow-source:hover{background:#e2efd9}
-    .chart-legend button:hover{background:#eaf1f7}
+    .chart-legend button:hover{
+      background:linear-gradient(to bottom,#fff 0%,#eaf1f7 100%);
+      border-color:#8fa4b5;
+      box-shadow:0 0 0 2px #087eaa20,0 3px 5px #17324d24;
+      transform:translateY(-1px)
+    }
+    .chart-legend button.snow-source:hover{
+      background:linear-gradient(to bottom,#fbfef9 0%,#e2efd9 100%);
+      border-color:#a9c294
+    }
+    .chart-legend button:active{
+      transform:translateY(1px);
+      border-top-color:#aab8c5;
+      border-left-color:#aab8c5;
+      border-bottom-width:1px;
+      box-shadow:inset 0 2px 4px #17324d24
+    }
+    .chart-legend button:focus-visible{
+      outline:3px solid #087eaa;
+      outline-offset:2px
+    }
     .chart-legend button.is-hidden{
-      opacity:.45;
-      text-decoration:line-through
+      opacity:.5;
+      text-decoration:line-through;
+      background:linear-gradient(to bottom,#e7edf2 0%,#f0f3f6 100%);
+      border-top-color:#aab8c5;
+      border-left-color:#aab8c5;
+      border-right-color:#c7d0d8;
+      border-bottom-width:1px;
+      box-shadow:inset 0 2px 4px #17324d1c;
+      transform:translateY(1px)
+    }
+    .chart-legend button.is-hidden:hover{
+      background:linear-gradient(to bottom,#e2e8ee 0%,#edf2f6 100%);
+      border-color:#9eacb8;
+      box-shadow:inset 0 2px 4px #17324d1c
     }
     .chart-legend button.reservoir-source{grid-column:span 4}
     .chart-legend button.snow-source{grid-column:span 5}
