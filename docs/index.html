@@ -56,6 +56,80 @@
     }
     .balance-item:last-child{border-right:0}
     .balance-period{color:#526579;margin-bottom:5px}
+    .chart-legend button,
+    .balance-period-button{
+      position:relative;
+      background:linear-gradient(to bottom,#fff 0%,#eef3f7 100%);
+      border:1px solid #b7c4ce;
+      border-right-width:2px;
+      border-bottom-width:3px;
+      border-radius:8px;
+      color:#17324d;
+      cursor:pointer;
+      box-shadow:0 1px 2px #17324d1c;
+      transition:transform .12s ease, box-shadow .12s ease,
+        background .12s ease, border-color .12s ease
+    }
+    .chart-legend button:hover,
+    .balance-period-button:hover{
+      background:linear-gradient(to bottom,#fff 0%,#eaf1f7 100%);
+      border-color:#8fa4b5;
+      box-shadow:0 0 0 2px #087eaa20,0 3px 5px #17324d24;
+      transform:translateY(-1px)
+    }
+    .chart-legend button:active,
+    .balance-period-button:active{
+      transform:translateY(1px);
+      border-top-color:#aab8c5;
+      border-left-color:#aab8c5;
+      border-bottom-width:1px;
+      box-shadow:inset 0 2px 4px #17324d24
+    }
+    .chart-legend button:focus-visible,
+    .balance-period-button:focus-visible{
+      outline:3px solid #087eaa;
+      outline-offset:2px
+    }
+    .balance-period-button{
+      display:block;
+      width:100%;
+      height:40px;
+      margin:0 0 5px;
+      padding:4px 8px;
+      color:#526579;
+      font:inherit;
+      line-height:1.1;
+      text-align:center
+    }
+    .chart-legend button.is-hidden{
+      background:linear-gradient(to bottom,#e7edf2 0%,#f0f3f6 100%);
+      border-top-color:#aab8c5;
+      border-left-color:#aab8c5;
+      border-right-color:#c7d0d8;
+      border-bottom-width:1px;
+      box-shadow:inset 0 2px 4px #17324d1c;
+      transform:translateY(1px)
+    }
+    .balance-period-button.is-selected{
+      color:#17324d;
+      font-weight:600
+    }
+    .balance-period-button:not(.is-selected){
+      background:linear-gradient(to bottom,#e7edf2 0%,#f0f3f6 100%);
+      border-top-color:#aab8c5;
+      border-left-color:#aab8c5;
+      border-right-color:#c7d0d8;
+      border-bottom-width:1px;
+      box-shadow:inset 0 2px 4px #17324d1c;
+      transform:translateY(1px)
+    }
+    .balance-period-button:not(.is-selected):hover,
+    .chart-legend button.is-hidden:hover{
+      background:linear-gradient(to bottom,#e2e8ee 0%,#edf2f6 100%);
+      border-color:#9eacb8;
+      box-shadow:inset 0 2px 4px #17324d1c;
+      transform:translateY(1px)
+    }
     .balance-value{font-size:1.25rem;font-weight:700;white-space:nowrap}
     .positive{color:#168a53}
     .negative{color:#c0392b}
@@ -73,22 +147,11 @@
       align-items:center;
       gap:8px;
       text-align:left;
-      position:relative;
-      background:linear-gradient(to bottom,#fff 0%,#eef3f7 100%);
-      border:1px solid #b7c4ce;
-      border-right-width:2px;
-      border-bottom-width:3px;
-      border-radius:8px;
       height:40px;
       padding:4px 8px;
       min-width:0;
-      color:#17324d;
       font:inherit;
       line-height:1.1;
-      cursor:pointer;
-      box-shadow:0 1px 2px #17324d1c;
-      transition:transform .12s ease, box-shadow .12s ease,
-        background .12s ease, border-color .12s ease
     }
     .chart-legend button span:last-child{min-width:0}
     .chart-legend button.snow-source{
@@ -96,42 +159,13 @@
       border-color:#c6dab8;
       border-bottom-color:#afc29f
     }
-    .chart-legend button:hover{
-      background:linear-gradient(to bottom,#fff 0%,#eaf1f7 100%);
-      border-color:#8fa4b5;
-      box-shadow:0 0 0 2px #087eaa20,0 3px 5px #17324d24;
-      transform:translateY(-1px)
-    }
     .chart-legend button.snow-source:hover{
       background:linear-gradient(to bottom,#fbfef9 0%,#e2efd9 100%);
       border-color:#a9c294
     }
-    .chart-legend button:active{
-      transform:translateY(1px);
-      border-top-color:#aab8c5;
-      border-left-color:#aab8c5;
-      border-bottom-width:1px;
-      box-shadow:inset 0 2px 4px #17324d24
-    }
-    .chart-legend button:focus-visible{
-      outline:3px solid #087eaa;
-      outline-offset:2px
-    }
     .chart-legend button.is-hidden{
       opacity:.5;
-      text-decoration:line-through;
-      background:linear-gradient(to bottom,#e7edf2 0%,#f0f3f6 100%);
-      border-top-color:#aab8c5;
-      border-left-color:#aab8c5;
-      border-right-color:#c7d0d8;
-      border-bottom-width:1px;
-      box-shadow:inset 0 2px 4px #17324d1c;
-      transform:translateY(1px)
-    }
-    .chart-legend button.is-hidden:hover{
-      background:linear-gradient(to bottom,#e2e8ee 0%,#edf2f6 100%);
-      border-color:#9eacb8;
-      box-shadow:inset 0 2px 4px #17324d1c
+      text-decoration:line-through
     }
     .chart-legend button.reservoir-source{grid-column:span 4}
     .chart-legend button.snow-source{grid-column:span 5}
@@ -258,6 +292,7 @@
       .chart-legend{grid-auto-rows:auto}
       .chart-legend button{height:auto;min-height:44px}
       .chart-legend button{font-size:.85rem;padding:8px}
+      .balance-period-button{height:auto;min-height:44px;padding:8px;font-size:.9rem}
       .chart-wrap{height:340px}
       .card{padding:16px}
     }
@@ -303,23 +338,28 @@
 
     <div class="balance-grid">
       <div class="balance-item">
-        <div class="balance-period">24 hodin</div>
+        <button type="button" class="balance-period-button" data-days="1"
+          aria-pressed="false">24 hodin</button>
         <div id="balance-1" class="balance-value neutral">Načítám…</div>
       </div>
       <div class="balance-item">
-        <div class="balance-period">3 dny</div>
+        <button type="button" class="balance-period-button" data-days="3"
+          aria-pressed="false">3 dny</button>
         <div id="balance-3" class="balance-value neutral">Načítám…</div>
       </div>
       <div class="balance-item">
-        <div class="balance-period">7 dní</div>
+        <button type="button" class="balance-period-button" data-days="7"
+          aria-pressed="false">7 dní</button>
         <div id="balance-7" class="balance-value neutral">Načítám…</div>
       </div>
       <div class="balance-item">
-        <div class="balance-period">15 dní</div>
+        <button type="button" class="balance-period-button" data-days="15"
+          aria-pressed="false">15 dní</button>
         <div id="balance-15" class="balance-value neutral">Načítám…</div>
       </div>
       <div class="balance-item">
-        <div class="balance-period">31 dní</div>
+        <button type="button" class="balance-period-button is-selected"
+          data-days="31" aria-pressed="true">31 dní</button>
         <div id="balance-31" class="balance-value neutral">Načítám…</div>
       </div>
     </div>
@@ -773,11 +813,20 @@
                   maxTicksLimit: narrowScreenQuery.matches ? 4 : 8,
                   maxRotation: 0,
                   minRotation: 0,
-                  callback: function(value) {
-                    const label = this.getLabelForValue(value);
-                    return label
+                  callback: function(value, index, ticks) {
+                    const dateOnly = label => label
                       .substring(0, label.lastIndexOf(' '))
                       .replace(/\s+/g, '');
+                    const currentDate = dateOnly(this.getLabelForValue(value));
+
+                    if (index > 0) {
+                      const previousDate = dateOnly(
+                        this.getLabelForValue(ticks[index - 1].value)
+                      );
+                      if (currentDate === previousDate) return '';
+                    }
+
+                    return currentDate;
                   }
                 }
               },
@@ -804,6 +853,47 @@
         });
 
         updateYAxisMax(chart);
+
+        const chartPeriodButtons = [
+          ...document.querySelectorAll('.balance-period-button')
+        ];
+        const fullChartLabels = chart.data.labels.slice();
+        const fullDatasetValues = chart.data.datasets.map(dataset =>
+          dataset.data.slice()
+        );
+        const measurementTimes = valid.map(row =>
+          new Date(row[0]).getTime()
+        );
+        const latestMeasurementTime = measurementTimes[measurementTimes.length - 1];
+
+        function selectChartPeriod(days) {
+          const cutoff = latestMeasurementTime - days * 24 * 60 * 60 * 1000;
+          let firstIndex = measurementTimes.findIndex(time => time >= cutoff);
+
+          if (firstIndex < 0) firstIndex = 0;
+
+          chart.data.labels = fullChartLabels.slice(firstIndex);
+          chart.data.datasets.forEach((dataset, index) => {
+            dataset.data = fullDatasetValues[index].slice(firstIndex);
+          });
+
+          chartPeriodButtons.forEach(button => {
+            const selected = Number(button.dataset.days) === days;
+            button.classList.toggle('is-selected', selected);
+            button.setAttribute('aria-pressed', String(selected));
+          });
+
+          updateYAxisMax(chart);
+          chart.update();
+        }
+
+        chartPeriodButtons.forEach(button => {
+          button.addEventListener('click', () => {
+            selectChartPeriod(Number(button.dataset.days));
+          });
+        });
+
+        selectChartPeriod(31);
 
         narrowScreenQuery.addEventListener('change', event => {
           chart.options.scales.x.ticks.maxTicksLimit = event.matches ? 4 : 8;
