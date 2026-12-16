@@ -810,23 +810,14 @@
             scales: {
               x: {
                 ticks: {
-                  maxTicksLimit: narrowScreenQuery.matches ? 4 : 8,
+                  maxTicksLimit: narrowScreenQuery.matches ? 4 : 12,
                   maxRotation: 0,
                   minRotation: 0,
-                  callback: function(value, index, ticks) {
-                    const dateOnly = label => label
+                  callback: function(value) {
+                    const label = this.getLabelForValue(value);
+                    return label
                       .substring(0, label.lastIndexOf(' '))
                       .replace(/\s+/g, '');
-                    const currentDate = dateOnly(this.getLabelForValue(value));
-
-                    if (index > 0) {
-                      const previousDate = dateOnly(
-                        this.getLabelForValue(ticks[index - 1].value)
-                      );
-                      if (currentDate === previousDate) return '';
-                    }
-
-                    return currentDate;
                   }
                 }
               },
@@ -865,6 +856,8 @@
           new Date(row[0]).getTime()
         );
         const latestMeasurementTime = measurementTimes[measurementTimes.length - 1];
+        const getDateTickLimit = days =>
+          Math.max(1, Math.min(narrowScreenQuery.matches ? 4 : 12, days));
 
         function selectChartPeriod(days) {
           const cutoff = latestMeasurementTime - days * 24 * 60 * 60 * 1000;
@@ -883,8 +876,9 @@
             button.setAttribute('aria-pressed', String(selected));
           });
 
+          chart.options.scales.x.ticks.maxTicksLimit = getDateTickLimit(days);
           updateYAxisMax(chart);
-          chart.update();
+          chart.update('none');
         }
 
         chartPeriodButtons.forEach(button => {
@@ -896,8 +890,15 @@
         selectChartPeriod(31);
 
         narrowScreenQuery.addEventListener('change', event => {
-          chart.options.scales.x.ticks.maxTicksLimit = event.matches ? 4 : 8;
-          chart.update();
+          const selectedButton = chartPeriodButtons.find(button =>
+            button.classList.contains('is-selected')
+          );
+          const selectedDays = Number(selectedButton?.dataset.days || 31);
+          chart.options.scales.x.ticks.maxTicksLimit = Math.max(
+            1,
+            Math.min(event.matches ? 4 : 12, selectedDays)
+          );
+          chart.update('none');
         });
 
         const legend = document.getElementById('chartLegend');
