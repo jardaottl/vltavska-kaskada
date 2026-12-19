@@ -297,36 +297,30 @@
       .card{padding:16px}
 
       @media(orientation:portrait){
-        .chart-legend button.reservoir-source{
-          min-height:150px;
-          padding-top:50px;
-          padding-bottom:15px
-        }        
         .chart-legend{grid-template-columns:repeat(6,minmax(0,1fr))}
-        .chart-legend button.reservoir-source{grid-column:span 2}
+        .chart-legend button.reservoir-source{
+          grid-column:span 2;
+          gap:4px;
+          min-height:38px;
+          padding:4px 5px
+        }
         .chart-legend button.snow-source,
         .chart-legend button.capacity-source{grid-column:span 6}
-        .chart-legend button.reservoir-source{gap:5px}
         .chart-legend button.reservoir-source .legend-swatch{
           width:9px;
           height:18px
-        }
-        .chart-legend button.reservoir-source{
-          gap:4px;
-          padding:8px 5px
         }
         .chart-legend button.reservoir-source span:last-child{
           font-size:.75rem;
           overflow-wrap:normal;
           word-break:normal
-        }      
+        }
+        .chart-legend button.reservoir-source .narrow-reservoir-name{
+          font-family:"Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+          font-stretch:condensed;
+          letter-spacing:-.2px
+        }
       }
-    }
-    @media(max-width:680px){
-      .basin-map-grid{grid-template-columns:1fr}
-      .map-dialog-content{padding:16px}
-      .basin-map img{max-height:none}
-    }
     }
     @media(max-width:680px){
       .basin-map-grid{grid-template-columns:1fr}
@@ -612,6 +606,10 @@
 
       const text = document.createElement('span');
       text.textContent = label;
+
+      if (label === 'VD Hněvkovice' || label === 'VD Štěchovice') {
+        text.classList.add('narrow-reservoir-name');
+      }
 
       button.append(swatch, text);
 
