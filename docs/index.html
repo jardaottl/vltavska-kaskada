@@ -297,6 +297,20 @@
       .card{padding:16px}
 
       @media(orientation:portrait){
+        .balance-grid{
+          grid-template-columns:repeat(3,minmax(0,1fr))
+        }
+        .balance-item{
+          padding:7px 2px
+        }
+        .balance-item:nth-child(-n+3){
+          border-bottom:1px solid #d9e2eb
+        }
+        .balance-item:nth-child(n+4){
+          border-bottom:0
+        }
+        .balance-value{font-size:.8rem}
+
         .chart-legend{grid-template-columns:repeat(9,minmax(0,1fr))}
         .chart-legend button.reservoir-source{
           grid-column:span 3;
