@@ -268,7 +268,7 @@
     .map-source{color:#526579;font-size:.85rem;margin:12px 0 0}
     a{color:#087eaa}
 
-    @media(max-width:800px){
+ @media(max-width:800px){
       body{margin:20px auto}
       .chart-legend{grid-template-columns:repeat(24,minmax(0,1fr))}
       .chart-legend button.reservoir-source{grid-column:span 8}
@@ -295,6 +295,13 @@
       .balance-period-button{height:auto;min-height:44px;padding:8px;font-size:.9rem}
       .chart-wrap{height:340px}
       .card{padding:16px}
+
+      @media(orientation:portrait){
+        .chart-legend{grid-template-columns:repeat(6,minmax(0,1fr))}
+        .chart-legend button.reservoir-source{grid-column:span 2}
+        .chart-legend button.snow-source,
+        .chart-legend button.capacity-source{grid-column:span 6}
+      }
     }
     @media(max-width:680px){
       .basin-map-grid{grid-template-columns:1fr}
