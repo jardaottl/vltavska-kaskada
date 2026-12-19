@@ -306,10 +306,15 @@
           width:9px;
           height:18px
         }
-        .chart-legend button.reservoir-source span:last-child{
-          overflow-wrap:anywhere
+        .chart-legend button.reservoir-source{
+          gap:4px;
+          padding:8px 5px
         }
-      }
+        .chart-legend button.reservoir-source span:last-child{
+          font-size:.75rem;
+          overflow-wrap:normal;
+          word-break:normal
+        }      }
     }
     @media(max-width:680px){
       .basin-map-grid{grid-template-columns:1fr}
