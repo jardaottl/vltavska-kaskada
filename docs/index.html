@@ -584,7 +584,10 @@
         chart.data.datasets.forEach((dataset, datasetIndex) => {
           if (!chart.isDatasetVisible(datasetIndex)) return;
 
-          const value = dataset.data[pointIndex];
+          const point = dataset.data[pointIndex];
+          const value = point && typeof point === 'object'
+            ? point.y
+            : point;
           if (value === null || value === undefined || !Number.isFinite(Number(value))) {
             return;
           }
@@ -762,9 +765,113 @@
           })
         );
 
+        const measurementTimes = valid.map(row =>
+          new Date(row[0]).getTime()
+        );
+
+        function getLocalDateKey(timestamp) {
+          const date = new Date(timestamp);
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, '0');
+          return `${year}-${month}-${day}`;
+        }
+
+        function localNoonForDateKey(dateKey) {
+          const [year, month, day] = dateKey.split('-').map(Number);
+          return new Date(year, month - 1, day, 12).getTime();
+        }
+
+        function addLocalDays(dateKey, days) {
+          const date = new Date(localNoonForDateKey(dateKey));
+          date.setDate(date.getDate() + days);
+          return getLocalDateKey(date.getTime());
+        }
+
+        function getLocalDayStart(timestamp) {
+          const date = new Date(timestamp);
+          return new Date(
+            date.getFullYear(), date.getMonth(), date.getDate()
+          ).getTime();
+        }
+
+        function getNextLocalDayStart(timestamp) {
+          const date = new Date(timestamp);
+          return new Date(
+            date.getFullYear(), date.getMonth(), date.getDate() + 1
+          ).getTime();
+        }
+
+        function addSpacedDateKeys(selected, candidates, count) {
+          if (count <= 0 || !candidates.length) return;
+
+          if (count >= candidates.length) {
+            candidates.forEach(dateKey => selected.add(dateKey));
+            return;
+          }
+
+          if (count === 1) {
+            selected.add(candidates[Math.floor((candidates.length - 1) / 2)]);
+            return;
+          }
+
+          for (let index = 0; index < count; index++) {
+            const candidateIndex = Math.round(
+              index * (candidates.length - 1) / (count - 1)
+            );
+            selected.add(candidates[candidateIndex]);
+          }
+        }
+
+        function getXAxisTickValues(minTime, maxTime) {
+          if (!Number.isFinite(minTime) || !Number.isFinite(maxTime)) return [];
+
+          const firstDate = getLocalDateKey(minTime);
+          const lastDate = getLocalDateKey(maxTime - 1);
+          const allDates = [];
+
+          for (let dateKey = firstDate; dateKey <= lastDate;
+            dateKey = addLocalDays(dateKey, 1)) {
+            allDates.push(dateKey);
+          }
+
+          if (!allDates.length) return [];
+
+          const maxTickCount = narrowScreenQuery.matches ? 4 : 12;
+          const selected = new Set([firstDate, lastDate]);
+          const reportsInRange = [...new Set(
+            snowRecords
+              .map(record => record.date)
+              .filter(dateKey => dateKey >= firstDate && dateKey <= lastDate)
+          )];
+          const latestReport = reportsInRange[reportsInRange.length - 1];
+
+          if (latestReport) selected.add(latestReport);
+
+          let slots = Math.max(0, maxTickCount - selected.size);
+          const earlierReports = reportsInRange.filter(
+            dateKey => !selected.has(dateKey)
+          );
+          const reportSlots = Math.min(slots, earlierReports.length);
+          addSpacedDateKeys(selected, earlierReports, reportSlots);
+          slots = Math.max(0, maxTickCount - selected.size);
+
+          const ordinaryDates = allDates.filter(
+            dateKey => !selected.has(dateKey)
+          );
+          addSpacedDateKeys(selected, ordinaryDates, slots);
+
+          return [...selected]
+            .sort()
+            .map(localNoonForDateKey);
+        }
+
         const datasets = reservoirs.map((dam, index) => ({
           label: dam.name,
-          data: valid.map(row => Number(row[index + 1])),
+          data: valid.map((row, pointIndex) => ({
+            x: measurementTimes[pointIndex],
+            y: Number(row[index + 1])
+          })),
           borderColor: dam.color,
           backgroundColor: dam.fill,
           borderWidth: 1,
@@ -800,7 +907,10 @@
         );
         datasets.push({
           label: snowLabel,
-          data: snowByMeasurement,
+          data: snowByMeasurement.map((value, pointIndex) => ({
+            x: measurementTimes[pointIndex],
+            y: value
+          })),
           borderColor: snowColor,
           backgroundColor: snowFill,
           borderWidth: 1.5,
@@ -822,7 +932,10 @@
 
         datasets.push({
           label: 'Kapacita nádrží: 823,27 mil. m³',
-          data: valid.map(() => capacity),
+          data: valid.map((_, pointIndex) => ({
+            x: measurementTimes[pointIndex],
+            y: capacity
+          })),
           yAxisID: 'capacity',
           borderColor: '#e07a19',
           borderDash: [7, 5],
@@ -841,7 +954,7 @@
             datasets
           },
           options: {
-/*            animation: {
+            /* animation: {
                duration: 300,
                easing: 'easeOutCubic'
             },*/
@@ -858,17 +971,28 @@
               tooltip: {
                 filter: item =>
                   !item.dataset.label.startsWith('Kapacita nádrží') &&
-                  item.raw !== null &&
-                  Number.isFinite(Number(item.raw)),
+                  item.parsed.y !== null &&
+                  Number.isFinite(Number(item.parsed.y)),
                 bodyFont: {
                   family: 'monospace',
                   size: 13
                 },
                 callbacks: {
+                  title: items => {
+                    if (!items.length) return '';
+
+                    return new Date(items[0].parsed.x).toLocaleString('cs-CZ', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hourCycle: 'h23'
+                    });
+                  },
                   label: context => {
                     const name = context.dataset.label + ':';
                     const volume =
-                      formatVolume(Number(context.raw)) + ' mil. m³';
+                      formatVolume(Number(context.parsed.y)) + ' mil. m³';
 
                     return name.padEnd(18, ' ') +
                       volume.padStart(17, ' ');
@@ -877,7 +1001,7 @@
                     if (!items.length) return '';
 
                     const visibleSum = items.reduce((sum, item) => {
-                      const value = Number(item.raw);
+                      const value = Number(item.parsed.y);
                       return sum + (Number.isFinite(value) ? value : 0);
                     }, 0);
 
@@ -890,14 +1014,25 @@
             },
             scales: {
               x: {
+                type: 'linear',
+                min: getLocalDayStart(measurementTimes[0]),
+                max: getNextLocalDayStart(
+                  measurementTimes[measurementTimes.length - 1]
+                ),
+                afterBuildTicks: axis => {
+                  axis.ticks = getXAxisTickValues(axis.min, axis.max)
+                    .map(value => ({ value }));
+                },
                 ticks: {
-                  maxTicksLimit: narrowScreenQuery.matches ? 4 : 12,
+                  autoSkip: false,
                   maxRotation: 0,
                   minRotation: 0,
-                  callback: function(value) {
-                    const label = this.getLabelForValue(value);
-                    return label
-                      .substring(0, label.lastIndexOf(' '))
+                  callback: value => {
+                    return new Date(Number(value))
+                      .toLocaleDateString('cs-CZ', {
+                        day: '2-digit',
+                        month: '2-digit'
+                      })
                       .replace(/\s+/g, '');
                   }
                 }
@@ -934,12 +1069,7 @@
         const fullDatasetValues = chart.data.datasets.map(dataset =>
           dataset.data.slice()
         );
-        const measurementTimes = valid.map(row =>
-          new Date(row[0]).getTime()
-        );
         const latestMeasurementTime = measurementTimes[measurementTimes.length - 1];
-        const getDateTickLimit = days =>
-          Math.max(1, Math.min(narrowScreenQuery.matches ? 4 : 12, days));
 
         function selectChartPeriod(days) {
           const cutoff = latestMeasurementTime - days * 24 * 60 * 60 * 1000;
@@ -951,6 +1081,12 @@
           chart.data.datasets.forEach((dataset, index) => {
             dataset.data = fullDatasetValues[index].slice(firstIndex);
           });
+          chart.options.scales.x.min = getLocalDayStart(
+            measurementTimes[firstIndex]
+          );
+          chart.options.scales.x.max = getNextLocalDayStart(
+            latestMeasurementTime
+          );
 
           chartPeriodButtons.forEach(button => {
             const selected = Number(button.dataset.days) === days;
@@ -958,7 +1094,6 @@
             button.setAttribute('aria-pressed', String(selected));
           });
 
-          chart.options.scales.x.ticks.maxTicksLimit = getDateTickLimit(days);
           updateYAxisMax(chart);
           chart.update('none');
         }
@@ -971,15 +1106,7 @@
 
         selectChartPeriod(31);
 
-        narrowScreenQuery.addEventListener('change', event => {
-          const selectedButton = chartPeriodButtons.find(button =>
-            button.classList.contains('is-selected')
-          );
-          const selectedDays = Number(selectedButton?.dataset.days || 31);
-          chart.options.scales.x.ticks.maxTicksLimit = Math.max(
-            1,
-            Math.min(event.matches ? 4 : 12, selectedDays)
-          );
+        narrowScreenQuery.addEventListener('change', () => {
           chart.update('none');
         });
 
