@@ -702,21 +702,43 @@
               .sort((a, b) => a.date.localeCompare(b.date))
           : [];
 
-        // For each hourly PVL point, carry forward the latest CHMI report
-        // available on that local calendar date. Before the first report, keep
-        // the snow series empty rather than implying that the snow volume was zero.
+        // Use one shared timeline for PVL measurements and CHMI report dates.
+        // This lets the newest snow value appear even when PVL has not yet
+        // published a newer hourly measurement.
+        const pvlTimes = valid.map(row => new Date(row[0]).getTime());
+        const snowReportTimes = snowRecords.map(record => {
+          const [year, month, day] = record.date.split('-').map(Number);
+          return new Date(year, month - 1, day, 12).getTime();
+        });
+        const timelineTimes = [...new Set([
+          ...pvlTimes,
+          ...snowReportTimes.filter(time => time >= pvlTimes[0])
+        ])].sort((a, b) => a - b);
+
+        let pvlIndex = 0;
         let snowIndex = 0;
-        let currentSnow = null;
-        const snowByMeasurement = valid.map(row => {
-          const measurementDate = row[0].slice(0, 10);
+        let latestPvlRow = null;
+        let latestSnow = null;
+        const chartPoints = timelineTimes.map(time => {
+          while (pvlIndex < valid.length && pvlTimes[pvlIndex] <= time) {
+            latestPvlRow = valid[pvlIndex];
+            pvlIndex += 1;
+          }
           while (
             snowIndex < snowRecords.length &&
-            snowRecords[snowIndex].date <= measurementDate
+            snowReportTimes[snowIndex] <= time
           ) {
-            currentSnow = snowRecords[snowIndex].volume;
+            latestSnow = snowRecords[snowIndex].volume;
             snowIndex += 1;
           }
-          return currentSnow;
+
+          return {
+            time,
+            volumes: reservoirs.map((_, index) =>
+              latestPvlRow ? Number(latestPvlRow[index + 1]) : null
+            ),
+            snow: latestSnow
+          };
         });
 
         const last = valid[valid.length - 1];
@@ -755,19 +777,10 @@
           'Poslední měření nádrží (Povodí Vltavy): ' +
           pvlDate + ' v ' + pvlTime + ' · ' + snowStatus;
 
-        const chartLabels = valid.map(row =>
-          new Date(row[0]).toLocaleString('cs-CZ', {
-            day: '2-digit',
-            month: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23'
-          })
+        const chartLabels = timelineTimes.map(time =>
+          new Date(time).toISOString()
         );
-
-        const measurementTimes = valid.map(row =>
-          new Date(row[0]).getTime()
-        );
+        const measurementTimes = timelineTimes;
 
         function getLocalDateKey(timestamp) {
           const date = new Date(timestamp);
@@ -802,27 +815,6 @@
           ).getTime();
         }
 
-        function addSpacedDateKeys(selected, candidates, count) {
-          if (count <= 0 || !candidates.length) return;
-
-          if (count >= candidates.length) {
-            candidates.forEach(dateKey => selected.add(dateKey));
-            return;
-          }
-
-          if (count === 1) {
-            selected.add(candidates[Math.floor((candidates.length - 1) / 2)]);
-            return;
-          }
-
-          for (let index = 0; index < count; index++) {
-            const candidateIndex = Math.round(
-              index * (candidates.length - 1) / (count - 1)
-            );
-            selected.add(candidates[candidateIndex]);
-          }
-        }
-
         function getXAxisTickValues(minTime, maxTime) {
           if (!Number.isFinite(minTime) || !Number.isFinite(maxTime)) return [];
 
@@ -837,29 +829,58 @@
 
           if (!allDates.length) return [];
 
-          const maxTickCount = narrowScreenQuery.matches ? 4 : 12;
-          const selected = new Set([firstDate, lastDate]);
+          const maxTickCount = narrowScreenQuery.matches ? 4 : 8;
+          const minimumGapDays = narrowScreenQuery.matches ? 7 : 3;
+          const dateOrdinal = dateKey => {
+            const [year, month, day] = dateKey.split('-').map(Number);
+            return Date.UTC(year, month - 1, day) / 86400000;
+          };
           const reportsInRange = [...new Set(
             snowRecords
               .map(record => record.date)
               .filter(dateKey => dateKey >= firstDate && dateKey <= lastDate)
           )];
           const latestReport = reportsInRange[reportsInRange.length - 1];
+          const selected = new Set();
+
+          if (
+            !latestReport ||
+            dateOrdinal(latestReport) - dateOrdinal(firstDate) >= minimumGapDays
+          ) {
+            selected.add(firstDate);
+          }
 
           if (latestReport) selected.add(latestReport);
 
-          let slots = Math.max(0, maxTickCount - selected.size);
-          const earlierReports = reportsInRange.filter(
-            dateKey => !selected.has(dateKey)
-          );
-          const reportSlots = Math.min(slots, earlierReports.length);
-          addSpacedDateKeys(selected, earlierReports, reportSlots);
-          slots = Math.max(0, maxTickCount - selected.size);
+          if (
+            !latestReport ||
+            dateOrdinal(lastDate) - dateOrdinal(latestReport) >= minimumGapDays
+          ) {
+            selected.add(lastDate);
+          }
 
-          const ordinaryDates = allDates.filter(
-            dateKey => !selected.has(dateKey)
-          );
-          addSpacedDateKeys(selected, ordinaryDates, slots);
+          if (!selected.size) selected.add(firstDate);
+
+          while (selected.size < maxTickCount) {
+            let bestDate = null;
+            let bestDistance = minimumGapDays - 1;
+
+            for (const candidate of allDates) {
+              if (selected.has(candidate)) continue;
+              const distance = Math.min(
+                ...[...selected].map(dateKey =>
+                  Math.abs(dateOrdinal(candidate) - dateOrdinal(dateKey))
+                )
+              );
+              if (distance > bestDistance) {
+                bestDate = candidate;
+                bestDistance = distance;
+              }
+            }
+
+            if (!bestDate) break;
+            selected.add(bestDate);
+          }
 
           return [...selected]
             .sort()
@@ -868,9 +889,9 @@
 
         const datasets = reservoirs.map((dam, index) => ({
           label: dam.name,
-          data: valid.map((row, pointIndex) => ({
-            x: measurementTimes[pointIndex],
-            y: Number(row[index + 1])
+          data: chartPoints.map(point => ({
+            x: point.time,
+            y: point.volumes[index]
           })),
           borderColor: dam.color,
           backgroundColor: dam.fill,
@@ -907,9 +928,9 @@
         );
         datasets.push({
           label: snowLabel,
-          data: snowByMeasurement.map((value, pointIndex) => ({
-            x: measurementTimes[pointIndex],
-            y: value
+          data: chartPoints.map(point => ({
+            x: point.time,
+            y: point.snow
           })),
           borderColor: snowColor,
           backgroundColor: snowFill,
@@ -917,6 +938,7 @@
           fill: 'stack',
           stack: 'reservoirs',
           tension: 0,
+          stepped: 'after',
           spanGaps: false,
           pointRadius: 0,
           pointHoverRadius: 5
@@ -924,16 +946,17 @@
 
         const maximumCombined = Math.max(
           capacity,
-          ...valid.map((row, index) =>
-            Number(row[10]) + (snowByMeasurement[index] || 0)
+          ...chartPoints.map(point =>
+            point.volumes.reduce((sum, value) => sum + (value || 0), 0) +
+            (point.snow || 0)
           )
         );
         const axisMax = getYAxisLimit(maximumCombined);
 
         datasets.push({
           label: 'Kapacita nádrží: 823,27 mil. m³',
-          data: valid.map((_, pointIndex) => ({
-            x: measurementTimes[pointIndex],
+          data: chartPoints.map(point => ({
+            x: point.time,
             y: capacity
           })),
           yAxisID: 'capacity',
