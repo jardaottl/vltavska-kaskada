@@ -1,3 +1,30 @@
+
+Načítají se starší zprávy…
+
+Vložený text(20261230-112228).txt
+Dokument
+posilam aktulani kod index.html
+image(20261230-112356).webp
+posilam jak vypada aktulani obrazek grafu
+vsimni si, ze datum na ose X je POLEDNE, nikoliv pulnoc toho dne
+Ano, popisky datumů jsou umístěné na poledne. V poslaném kódu ale osa X začínala o půlnoci a končila až další půlnocí po posledním bodu. Tím vznikaly prázdné okraje, které jsi označil.
+
+V upravené verzi osa začíná a končí přesně u prvního a posledního datového bodu. Datumové popisky na krajích jsou přichycené k těmto bodům, ostatní zůstávají na poledni. Přidal jsem také překreslení po prvním rozložení stránky, které dříve vyvolalo až kliknutí na tlačítko nádrže.
+
+Celý upravený soubor: 
+index-axis-corrected.html
+
+
+index-axis-corrected.html
+a nebylo by lepsi mit datum jako pulnoc ?
+Ano, pro vnitřní datumové značky je půlnoc přirozenější: svislá čára pak označuje začátek dne. Upravil jsem je na místní půlnoc.
+
+První a poslední značka zůstávají u skutečných krajních datových bodů, aby se nevrátily prázdné okraje grafu. Celý aktualizovaný soubor je zde: 
+index-axis-corrected.html
+
+
+index-axis-corrected.html
+ukaz cely kod
 <!doctype html>
 <html lang="cs">
 <head>
@@ -795,6 +822,11 @@
           return new Date(year, month - 1, day, 12).getTime();
         }
 
+        function localMidnightForDateKey(dateKey) {
+          const [year, month, day] = dateKey.split('-').map(Number);
+          return new Date(year, month - 1, day).getTime();
+        }
+
         function addLocalDays(dateKey, days) {
           const date = new Date(localNoonForDateKey(dateKey));
           date.setDate(date.getDate() + days);
@@ -882,9 +914,12 @@
             selected.add(bestDate);
           }
 
-          return [...selected]
-            .sort()
-            .map(localNoonForDateKey);
+          return [...selected].sort().map(dateKey => {
+            if (firstDate === lastDate) return (minTime + maxTime) / 2;
+            if (dateKey === firstDate) return minTime;
+            if (dateKey === lastDate) return maxTime;
+            return localMidnightForDateKey(dateKey);
+          });
         }
 
         const datasets = reservoirs.map((dam, index) => ({
@@ -977,7 +1012,7 @@
             datasets
           },
           options: {
-            /* animation: {
+/*            animation: {
                duration: 300,
                easing: 'easeOutCubic'
             },*/
@@ -1038,10 +1073,8 @@
             scales: {
               x: {
                 type: 'linear',
-                min: getLocalDayStart(measurementTimes[0]),
-                max: getNextLocalDayStart(
-                  measurementTimes[measurementTimes.length - 1]
-                ),
+                min: measurementTimes[0],
+                max: measurementTimes[measurementTimes.length - 1],
                 afterBuildTicks: axis => {
                   axis.ticks = getXAxisTickValues(axis.min, axis.max)
                     .map(value => ({ value }));
@@ -1104,12 +1137,8 @@
           chart.data.datasets.forEach((dataset, index) => {
             dataset.data = fullDatasetValues[index].slice(firstIndex);
           });
-          chart.options.scales.x.min = getLocalDayStart(
-            measurementTimes[firstIndex]
-          );
-          chart.options.scales.x.max = getNextLocalDayStart(
-            latestMeasurementTime
-          );
+          chart.options.scales.x.min = measurementTimes[firstIndex];
+          chart.options.scales.x.max = latestMeasurementTime;
 
           chartPeriodButtons.forEach(button => {
             const selected = Number(button.dataset.days) === days;
@@ -1166,6 +1195,14 @@
           datasets.length - 1,
           true
         );
+
+        // Recalculate the chart after the browser has completed the first
+        // layout. This avoids an incomplete initial draw that would otherwise
+        // be corrected only after a legend button triggers another update.
+        requestAnimationFrame(() => {
+          chart.resize();
+          chart.update('none');
+        });
       })
       .catch(error => {
         document.getElementById('total').textContent =
