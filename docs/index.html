@@ -515,40 +515,64 @@
       maximumFractionDigits: 3
     });
 
-    function setBalance(periodDays, current, valid, latestTime) {
-      const element = document.getElementById('balance-' + periodDays);
-      const targetTime = latestTime - periodDays * 24 * 60 * 60 * 1000;
+function setBalance(periodDays, current, valid, latestTime) {
+  const element = document.getElementById('balance-' + periodDays);
+  const targetTime = latestTime - periodDays * 24 * 60 * 60 * 1000;
 
-      const reference = [...valid]
-        .reverse()
-        .find(row => new Date(row[0]).getTime() <= targetTime);
+  const maxInterpolationGap = 8 * 60 * 60 * 1000;
+  let before = null;
+  let after = null;
 
-      const maxGap = 3 * 60 * 60 * 1000;
+  for (const row of valid) {
+    const rowTime = new Date(row[0]).getTime();
 
-      if (!reference) {
-        element.textContent = '—';
-        return;
-      }
-
-      const referenceTime = new Date(reference[0]).getTime();
-
-      if (targetTime - referenceTime > maxGap) {
-        element.textContent = '—';
-        return;
-      }
-
-      const difference = current - Number(reference[10]);
-      const sign = difference > 0 ? '+' : difference < 0 ? '−' : '';
-
-      element.textContent =
-        sign + formatVolume(Math.abs(difference)) + ' mil. m³';
-
-      element.classList.remove('positive', 'negative', 'neutral');
-      element.classList.add(
-        difference > 0 ? 'positive' :
-        difference < 0 ? 'negative' : 'neutral'
-      );
+    if (rowTime <= targetTime) {
+      before = row;
     }
+
+    if (rowTime >= targetTime) {
+      after = row;
+      break;
+    }
+  }
+
+  if (!before || !after) {
+    element.textContent = '—';
+    return;
+  }
+
+  const beforeTime = new Date(before[0]).getTime();
+  const afterTime = new Date(after[0]).getTime();
+  let referenceValue;
+
+  if (beforeTime === afterTime) {
+    referenceValue = Number(before[10]);
+  } else {
+    const gap = afterTime - beforeTime;
+
+    if (gap > maxInterpolationGap) {
+      element.textContent = '—';
+      return;
+    }
+
+    const fraction = (targetTime - beforeTime) / gap;
+    const beforeValue = Number(before[10]);
+    const afterValue = Number(after[10]);
+    referenceValue = beforeValue + (afterValue - beforeValue) * fraction;
+  }
+
+  const difference = current - referenceValue;
+  const sign = difference > 0 ? '+' : difference < 0 ? '−' : '';
+
+  element.textContent =
+    sign + formatVolume(Math.abs(difference)) + ' mil. m³';
+
+  element.classList.remove('positive', 'negative', 'neutral');
+  element.classList.add(
+    difference > 0 ? 'positive' :
+    difference < 0 ? 'negative' : 'neutral'
+  );
+}
 
     function updateVisibleReservoirBalances(chart, valid, latestTime) {
       const balanceRows = valid.map(row => {
